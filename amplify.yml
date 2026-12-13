@@ -7,15 +7,55 @@ backend:
         - npx ampx pipeline-deploy --branch $AWS_BRANCH --app-id $AWS_APP_ID
 frontend:
   phases:
-    build:
+    preBuild:
       commands:
-        - npm run build
+        - npm ci
+        # Playwrightが必要とするブラウザバイナリをAmplifyの環境にインストール
+        - npx playwright install --with-deps
+      build:
+        commands:
+          - npm run build
+
   artifacts:
     baseDirectory: .next
     files:
+    - '**/*'
+
+# テストセクション
+test:
+  phases:
+    preTest:
+      commands:
+        - echo "--- [事前準備] Next.jsの本番サーバーをバックグラウンドで起動 ---"
+        # 1. ビルドされた成果物でサーバーを起動（& でバックグラウンド実行）
+        - npm run start &
+        # 2. 3000ポートでアクセス可能になるまで待機（wait-onがない場合は、npx wait-on http://localhost:3000 を追加）
+        # localhostというのは、amplifyのビルド環境から見たURL。
+        - npx wait-on http://localhost:3000
+    
+    test:
+      commands:
+        - echo "--- [実行] Jestによるユニットテスト ---"
+        # CI環境（ウォッチモード無効、1回のみ実行）で実行
+        - npm run test:unit
+        
+        - echo "--- [実行] PlaywrightによるE2Eテスト ---"
+        # ヘッドレスモードでE2Eテストを実行
+        - npx playwright test
+        
+    postTest:
+      commands:
+        - echo "--- [事後処理] テスト環境のクリーンアップ ---"
+        # 必要に応じて記述（Amplifyがコンテナを破棄するため空でも可）
+
+  # Playwrightのテストレポート（失敗時のスクリーンショット等）をAmplifyに保存
+  artifacts:
+    baseDirectory: playwright-report
+    files:
       - '**/*'
-  cache:
-    paths:
-      - .next/cache/**/*
-      - .npm/**/*
-      - node_modules/**/*
+
+cache:
+  paths:
+    - .next/cache/**/*
+    - .npm/**/*
+    - node_modules/**/*
