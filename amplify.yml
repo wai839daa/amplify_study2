@@ -11,7 +11,13 @@ frontend:
       commands:
         - npm ci
         # Playwrightが必要とするブラウザバイナリをAmplifyの環境にインストール
-        - npx playwright install --with-deps
+        # - npx playwright install --with-deps
+        # ※ 上記では、Playwright は Amazon Linux を公式サポート対象外としているため、--with-deps(ブラウザ本体を依存関係ライブラリを含めてインストール) をつけると自動的に Ubuntu（apt-get）用の処理にフォールバックしてエラーになる為、下記に修正し、
+        #    必要ライブラリと、ブラウザ本体を別々にインストールする。
+        # 1. Amazon Linux 2023 用のブラウザ依存ライブラリをインストール
+        - dnf install -y libXcomposite libXcursor libXdamage libXext libXi libXtst cups-libs libXScrnSaver libXrandr gtk3 pango alsa-lib atk at-spi2-atk at-spi2-core libdrm libxkbcommon nss xorg-x11-server-Xvfb libgbm
+        # 2. --with-deps を外して Playwright のブラウザ（Chromium）をインストール
+        - npx playwright install chromium
       build:
         commands:
           - npm run build
