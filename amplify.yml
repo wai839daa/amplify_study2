@@ -37,7 +37,8 @@ test:
         - npm run start &
         # 2. 3000ポートでアクセス可能になるまで待機（wait-onがない場合は、npx wait-on http://localhost:3000 を追加）
         # localhostというのは、amplifyのビルド環境から見たURL。
-        - npx wait-on http://localhost:3000
+        # wait-onを付加したときは、 hggp-head がデフォルトとなるが、next側のWEBサーバはheadコマンドに対応していないため、明示的に、getコマンドを付加しておく。
+        - npx wait-on http-get://localhost:3000
     
     test:
       commands:
